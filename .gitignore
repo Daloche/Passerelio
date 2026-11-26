@@ -6,3 +6,4 @@ tools/
 factures/
 sortie/
 *.pdf
+essais/**/sortie/

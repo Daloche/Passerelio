@@ -8,19 +8,35 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import type { Invoice } from '@passerelio/core';
 import { exampleInvoice } from '@passerelio/core/fixtures';
 import { buildFacturX } from '@passerelio/facturx';
 import { fontPath, samplePdf } from './sample.ts';
 
 const jar = fileURLToPath(new URL('../../../tools/Mustang-CLI.jar', import.meta.url));
 
-test('Mustang accepte le Factur-X produit', async () => {
+const zeroVat = (i: Invoice, vatCategory: 'E' | 'AE', exemptionReason: string) => {
+  Object.assign(i.lines[0]!, { vatCategory, vatRateBp: 0, exemptionReason });
+  i.declaredTotals = undefined;
+};
+const cases: [string, (i: Invoice) => void, string[]?][] = [
+  ['facture', () => {}],
+  ['avoir', (i) => { i.typeCode = '381'; i.precedingInvoice = { number: 'F-2026-0400', date: '2026-11-01' }; }],
+  ['autoliquidation', (i) => { zeroVat(i, 'AE', 'Autoliquidation'); i.buyer.vatId = 'FR00987654324'; },
+    ['F-2026-0412', 'HT 1 200,00', 'TTC 1 200,00']],
+  ['franchise sans numéro de TVA', (i) => { zeroVat(i, 'E', 'Franchise'); i.seller.vatId = undefined; i.seller.vatFranchise = true; },
+    ['F-2026-0412', 'HT 1 200,00', 'TTC 1 200,00']],
+];
+
+for (const [label, change, content] of cases) test(`Mustang accepte : ${label}`, async () => {
   assert.ok(existsSync(jar), 'Validateur absent : lancez `npm run mustang`.');
   assert.ok(fontPath, 'Aucune police TrueType trouvée pour le PDF d’essai.');
   const dir = await mkdtemp(join(tmpdir(), 'passerelio-'));
   try {
     const file = join(dir, 'facture.pdf');
-    await writeFile(file, await buildFacturX(await samplePdf(), exampleInvoice()));
+    const invoice = exampleInvoice();
+    change(invoice);
+    await writeFile(file, await buildFacturX(await samplePdf(content), invoice));
     const report = await new Promise<{ code: number; output: string }>((resolve) => {
       execFile('java', ['-jar', jar, '--action', 'validate', '--source', file], { maxBuffer: 20_000_000 },
         (error, stdout, stderr) => resolve({ code: error ? 1 : 0, output: stdout + stderr }));

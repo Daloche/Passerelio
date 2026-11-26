@@ -5,7 +5,10 @@ import { randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { AFRelationship, PDFArray, PDFDict, PDFDocument, PDFHexString, PDFName, PDFString } from 'pdf-lib';
 import type { Invoice } from '@passerelio/core';
+import { compareWithText, extractText } from './read.ts';
 import { buildXml } from './xml.ts';
+
+export { amountsIn, compareWithText, extractText } from './read.ts';
 
 export { buildXml, GUIDELINE } from './xml.ts';
 
@@ -65,9 +68,18 @@ export async function buildFacturX(sourcePdf: Uint8Array, invoice: Invoice, now 
   }
   const fonts = missingFonts(doc);
   if (fonts.length)
-    throw new PdfRefused(`Polices non incorporées (${fonts.join(', ')}). Réexportez la facture au format PDF/A.`);
+    throw new PdfRefused(`Polices non incorporées (${fonts.join(', ')}). Réexportez la facture au format PDF/A. `
+      + 'Word : Enregistrer sous > PDF > Options > « Compatible PDF/A ». LibreOffice : Exporter au format PDF > « Archive PDF/A ». '
+      + 'Autre logiciel : demandez à son éditeur.');
   if (doc.catalog.has(name('AF')))
     throw new PdfRefused('Ce PDF contient déjà un fichier joint de facture. Déposez la version sans pièce jointe.');
+
+  const content = await extractText(sourcePdf);
+  if (!content.trim())
+    throw new PdfRefused("Ce PDF ne contient pas de texte (scan ou photo). Déposez le PDF produit directement par votre logiciel.");
+  const problems = compareWithText(content, invoice);
+  if (problems.length)
+    throw new PdfRefused(`Le PDF ne correspond pas aux données : ${problems.join(' ; ')}. Corrigez la saisie ou déposez le bon fichier.`);
 
   const stamp = new Date(Math.floor(now.getTime() / 1000) * 1000);
   await doc.attach(Buffer.from(buildXml(invoice), 'utf8'), 'factur-x.xml', {

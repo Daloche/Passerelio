@@ -12,6 +12,10 @@ export interface Party {
   name: string;
   siren?: string;
   vatId?: string;
+  /** vendeur en franchise en base de TVA */
+  vatFranchise?: boolean;
+  /** acheteur particulier */
+  isIndividual?: boolean;
   /** adresse de facturation électronique (BT-34, BT-49) */
   electronicAddress?: { scheme: string; value: string };
   address: Address;

@@ -32,6 +32,7 @@ Chaque tâche est terminée quand ses critères sont remplis et que `npm test` e
   - Texte et positions ; PDF scanné refusé avec explication.
   - Script qui mesure les champs bien lus sur le jeu de factures.
   - Vérification : taux de réussite par champ affiché.
+  - **État au 26/11/2026 : extraction du texte et refus des scans faits ; positions et mesure sur de vraies factures à faire.**
 - [ ] **7. Reconnaissance des champs** (M) · dépend de : 6
   - Numéro, date, SIREN, totaux, TVA, lignes, avec un niveau de confiance par champ.
   - Un champ incertain est signalé, jamais deviné en silence.

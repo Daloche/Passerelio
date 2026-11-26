@@ -10,10 +10,11 @@ export const fontPath = [
   '/System/Library/Fonts/Supplemental/Arial.ttf',
 ].find((path) => existsSync(path));
 
-export async function samplePdf(): Promise<Uint8Array> {
+export async function samplePdf(lines = ['Facture F-2026-0412', 'Total HT 1 200,00', 'Total TTC 1 440,00']): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
   doc.registerFontkit(fontkit);
   const font = await doc.embedFont(await readFile(fontPath!), { subset: true });
-  doc.addPage([595, 842]).drawText('Facture F-2026-0412', { x: 50, y: 780, size: 18, font });
+  const page = doc.addPage([595, 842]);
+  lines.forEach((line, i) => page.drawText(line, { x: 50, y: 780 - i * 24, size: 14, font }));
   return doc.save();
 }

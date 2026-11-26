@@ -40,9 +40,25 @@ const party = (name: string, p: Party) =>
     address(p.address),
     p.electronicAddress && el('ram:URIUniversalCommunication',
       text('ram:URIID', p.electronicAddress.value, ` schemeID="${escape(p.electronicAddress.scheme)}"`)),
-    p.vatId && el('ram:SpecifiedTaxRegistration', text('ram:ID', p.vatId, ' schemeID="VA"')));
+    p.vatId
+      ? el('ram:SpecifiedTaxRegistration', text('ram:ID', p.vatId, ' schemeID="VA"'))
+      // Franchise sans numéro de TVA : identifiant fiscal (BT-32), ici le SIREN.
+      : p.vatFranchise && el('ram:SpecifiedTaxRegistration', text('ram:ID', p.siren, ' schemeID="FC"')));
 
-export function buildXml(invoice: Invoice): string {
+const FRANCHISE_MENTION = 'TVA non applicable, art. 293 B du CGI';
+
+/** G1.47 : en franchise sans numéro de TVA, le code Z remplace E, sans motif d'exonération. */
+function applyFranchise(invoice: Invoice): Invoice {
+  if (!invoice.seller.vatFranchise || invoice.seller.vatId) return invoice;
+  return {
+    ...invoice,
+    lines: invoice.lines.map((l) => ({ ...l, vatCategory: 'Z' as const, exemptionReason: undefined })),
+    notes: [...(invoice.notes ?? []), { text: FRANCHISE_MENTION }],
+  };
+}
+
+export function buildXml(source: Invoice): string {
+  const invoice = applyFranchise(source);
   const totals = computeTotals(invoice.lines);
 
   const lines = invoice.lines.map((line, i) =>

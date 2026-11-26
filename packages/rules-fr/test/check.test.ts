@@ -34,7 +34,10 @@ const failing: [string, (i: Invoice) => void][] = [
   ['DATE', (i) => { i.dueDate = '20/12/2026'; }],
   ['SIREN_VENDEUR', (i) => { i.seller.siren = undefined; }],
   ['SIREN_CLIENT', (i) => { i.buyer.siren = '111111111'; }],
-  ['PARTICULIER', (i) => { i.buyer.siren = undefined; }],
+  ['SIREN_CLIENT', (i) => { i.buyer.siren = undefined; }],
+  ['PARTICULIER', (i) => { i.buyer.isIndividual = true; }],
+  ['TVA_VENDEUR', (i) => { exempt(i, 'E', 'Exonération'); i.seller.vatId = undefined; }],
+  ['FRANCHISE', (i) => { i.seller.vatFranchise = true; }],
   ['ETRANGER', (i) => { i.buyer.address.country = 'BE'; }],
   ['ADRESSE_ELECTRONIQUE', (i) => { i.seller.electronicAddress = undefined; }],
   ['ADRESSE_ELECTRONIQUE', (i) => { i.buyer.electronicAddress = undefined; }],
@@ -66,6 +69,19 @@ test('adresse de livraison incomplète : avertissement avant le 01/09/2027, erre
   const change = (i: Invoice) => { i.deliveryAddress = { line1: '', postcode: '', city: 'Lille', country: 'FR' }; };
   assert.equal(run(change).find((x) => x.code === 'ADRESSE_LIVRAISON')?.severity, 'avertissement');
   assert.equal(run(change, '2027-09-01').find((x) => x.code === 'ADRESSE_LIVRAISON')?.severity, 'erreur');
+});
+
+test('franchise de TVA sans numéro de TVA : acceptée', () => {
+  assert.deepEqual(run((i) => { exempt(i, 'E', 'Franchise'); i.seller.vatId = undefined; i.seller.vatFranchise = true; }), []);
+});
+
+test('les messages disent quoi corriger', () => {
+  assert.match(run((i) => { i.number = 'F#é'; })[0]!.message, /# é/);
+  const rounding = run((i) => {
+    i.lines = [1, 2, 3].map(() => ({ ...i.lines[0]!, quantityMilli: 1000, unitPrice4: 300 }));
+    i.declaredTotals = { netCents: 9, vatCents: 3, grossCents: 12 };
+  });
+  assert.match(rounding.find((x) => x.code === 'TOTAUX')!.message, /ligne par ligne/);
 });
 
 test('mentions de paiement absentes : avertissement non bloquant', () => {

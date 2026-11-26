@@ -40,8 +40,13 @@ export function checkInvoice(invoice: Invoice, today: string): Issue[] {
     issues.push({ code, field, source, message, severity });
 
   const n = invoice.number;
-  if (n.length > 35 || !/^[A-Za-z0-9\-+_/]+( [A-Za-z0-9\-+_/]+)*$/.test(n))
-    add('NUMERO', 'number', 'G1.05', "Numéro de facture : 35 caractères au plus, lettres sans accent, chiffres, - + _ /, sans espaces doubles ni en bordure.");
+  if (n.length > 35 || !/^[A-Za-z0-9\-+_/]+( [A-Za-z0-9\-+_/]+)*$/.test(n)) {
+    const forbidden = [...new Set(n.match(/[^A-Za-z0-9\-+_/ ]/g))];
+    const cause = forbidden.length ? `caractères interdits : ${forbidden.join(' ')}`
+      : n.length > 35 ? 'plus de 35 caractères' : 'numéro vide, espaces doubles ou en bordure';
+    add('NUMERO', 'number', 'G1.05',
+      `Numéro de facture refusé (${cause}). Sont admis : lettres sans accent, chiffres, - + _ / et espaces simples. Modifiez le modèle de numérotation de votre outil ; pour une facture déjà envoyée, voyez avec votre comptable.`);
+  }
 
   for (const field of ['issueDate', 'dueDate', 'deliveryDate'] as const) {
     const value = invoice[field];
@@ -58,8 +63,10 @@ export function checkInvoice(invoice: Invoice, today: string): Issue[] {
 
   if (invoice.buyer.address.country !== 'FR')
     add('ETRANGER', 'buyer.address.country', 'Périmètre V1', "Client hors de France : cette vente relève de l'e-reporting, non pris en charge pour le moment.");
+  else if (invoice.buyer.isIndividual)
+    add('PARTICULIER', 'buyer', 'Périmètre V1', "Vente à un particulier : elle relève de l'e-reporting, non pris en charge pour le moment.");
   else if (!invoice.buyer.siren)
-    add('PARTICULIER', 'buyer.siren', 'BT-47', "SIREN du client absent. Ajoutez-le ; s'il s'agit d'un particulier, cette vente n'est pas prise en charge pour le moment.");
+    add('SIREN_CLIENT', 'buyer.siren', 'BT-47', "SIREN du client absent. Il figure sur ses documents ou sur annuaire-entreprises.data.gouv.fr. Si votre client est un particulier, indiquez-le.");
   else if (!isValidSiren(invoice.buyer.siren))
     add('SIREN_CLIENT', 'buyer.siren', 'BT-47, clé INSEE', 'Le SIREN du client est erroné : vérifiez ses 9 chiffres.');
 
@@ -67,9 +74,10 @@ export function checkInvoice(invoice: Invoice, today: string): Issue[] {
     const party = invoice[who];
     if (!party.name.trim() || incomplete(party.address))
       add('ADRESSE', `${who}.address`, 'EN 16931', 'Nom ou adresse incomplets.');
+    if (who === 'buyer' && party.isIndividual) continue;
     if (!party.electronicAddress?.value.trim() || !party.electronicAddress.scheme.trim())
       add('ADRESSE_ELECTRONIQUE', `${who}.electronicAddress`, who === 'seller' ? 'BR-FR-13 (BT-34)' : 'BR-FR-12 (BT-49)',
-        who === 'seller' ? 'Indiquez votre adresse de facturation électronique.' : "Indiquez l'adresse de facturation électronique du client.");
+        `Adresse de facturation électronique ${who === 'seller' ? 'de votre entreprise' : 'du client'} absente. C'est l'identifiant où les factures électroniques sont reçues, souvent basé sur le SIREN. Demandez-la ${who === 'seller' ? 'à votre plateforme agréée' : 'à votre client'}.`);
   }
 
   if (invoice.deliveryAddress && incomplete(invoice.deliveryAddress))
@@ -95,8 +103,11 @@ export function checkInvoice(invoice: Invoice, today: string): Issue[] {
       add('MOTIF_EXONERATION', `${at}.exemptionReason`, 'EN 16931', `Ligne ${i + 1} : indiquez le motif d'exonération ou d'autoliquidation.`);
   });
 
-  if (invoice.lines.some((l) => l.vatCategory !== 'E') && !invoice.seller.vatId)
-    add('TVA_VENDEUR', 'seller.vatId', 'EN 16931 (BR-S-02)', 'Votre numéro de TVA intracommunautaire est requis.');
+  if (invoice.seller.vatFranchise) {
+    if (invoice.lines.some((l) => l.vatRateBp !== 0 || l.vatCategory === 'AE'))
+      add('FRANCHISE', 'lines', 'CGI art. 293 B', 'En franchise de TVA, aucune ligne ne doit porter de TVA ni être en autoliquidation.');
+  } else if (!invoice.seller.vatId)
+    add('TVA_VENDEUR', 'seller.vatId', 'G1.47, BR-S-02', 'Votre numéro de TVA intracommunautaire est requis. En franchise de TVA, indiquez-le comme tel.');
   if (invoice.lines.some((l) => l.vatCategory === 'AE') && !invoice.buyer.vatId)
     add('TVA_CLIENT', 'buyer.vatId', 'EN 16931 (BR-AE-02)', 'Autoliquidation : le numéro de TVA du client est requis.');
 
@@ -104,8 +115,14 @@ export function checkInvoice(invoice: Invoice, today: string): Issue[] {
     const computed = computeTotals(invoice.lines);
     const declared = invoice.declaredTotals;
     if (declared.netCents !== computed.netCents || declared.vatCents !== computed.vatCents || declared.grossCents !== computed.grossCents)
-      add('TOTAUX', 'declaredTotals', 'EN 16931',
-        `Les totaux du document (TTC ${formatCents(declared.grossCents)} €) diffèrent du calcul à partir des lignes (TTC ${formatCents(computed.grossCents)} €).`);
+    {
+      const perLine = invoice.lines.reduce((sum, l) => sum + computeTotals([l]).vatCents, 0);
+      const cause = declared.netCents === computed.netCents && declared.vatCents === perLine
+        ? " Votre outil arrondit la TVA ligne par ligne ; le format l'exige par taux, sur le total. Changez ce réglage ; pour une facture déjà envoyée, voyez avec votre comptable (avoir puis nouvelle facture)."
+        : ' Vérifiez les quantités, prix, remises et taux saisis.';
+      add('TOTAUX', 'declaredTotals', 'EN 16931 (BR-CO-17)',
+        `Les totaux du document (TTC ${formatCents(declared.grossCents)} €) diffèrent du calcul à partir des lignes (TTC ${formatCents(computed.grossCents)} €).${cause}`);
+    }
   }
 
   const subjects = new Set(invoice.notes?.map((note) => note.subject));

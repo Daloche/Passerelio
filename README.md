@@ -2,7 +2,7 @@
 
 Passerelle de migration vers la facturation électronique : une facture PDF existante devient un Factur-X transmis à une plateforme agréée.
 
-**État : phase 1, bibliothèques uniquement. Pas d'application, pas de lecture de PDF, pas de plateforme réelle. Le Factur-X d'exemple est accepté par le validateur Mustang 2.26.0 ; aucune plateforme agréée ne l'a encore testé.**
+**État : phase 1, bibliothèques uniquement. Pas d'application, pas de reconnaissance des champs du PDF (seuls le numéro et les totaux sont recherchés), pas de plateforme réelle. Le Factur-X d'exemple est accepté par le validateur Mustang 2.26.0 ; aucune plateforme agréée ne l'a encore testé.**
 
 ## Lancer
 
