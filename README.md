@@ -2,7 +2,7 @@
 
 Passerelle de migration vers la facturation électronique : une facture PDF existante devient un Factur-X transmis à une plateforme agréée.
 
-**État : phase 1, bibliothèques uniquement. Pas d'application, pas de lecture de PDF, pas de plateforme réelle. La conformité du Factur-X n'est pas encore vérifiée par un validateur externe.**
+**État : phase 1, bibliothèques uniquement. Pas d'application, pas de lecture de PDF, pas de plateforme réelle. Le Factur-X d'exemple est accepté par le validateur Mustang 2.26.0 ; aucune plateforme agréée ne l'a encore testé.**
 
 ## Lancer
 
@@ -33,7 +33,7 @@ npm run test:conformite
 
 ## Points à vérifier
 
-- Les normes AFNOR XP Z12-012 et XP Z12-013 (payantes) n'ont pas été consultées : mentions supplémentaires, adresses électroniques (BT-34, BT-49) et API de la plateforme.
+- Les normes AFNOR XP Z12-012 et XP Z12-013 (payantes) n'ont pas été consultées : mentions supplémentaires, valeurs réelles des adresses électroniques (annuaire) et API de la plateforme.
 - Le modèle ne gère pas les remises globales, les frais, les acomptes ni les factures déjà payées.
 
 Le profil couleur `packages/facturx/assets/sRGB.icc` vient de [Compact-ICC-Profiles](https://github.com/saucecontrol/Compact-ICC-Profiles) (CC0).

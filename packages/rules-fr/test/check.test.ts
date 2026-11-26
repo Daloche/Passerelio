@@ -36,6 +36,8 @@ const failing: [string, (i: Invoice) => void][] = [
   ['SIREN_CLIENT', (i) => { i.buyer.siren = '111111111'; }],
   ['PARTICULIER', (i) => { i.buyer.siren = undefined; }],
   ['ETRANGER', (i) => { i.buyer.address.country = 'BE'; }],
+  ['ADRESSE_ELECTRONIQUE', (i) => { i.seller.electronicAddress = undefined; }],
+  ['ADRESSE_ELECTRONIQUE', (i) => { i.buyer.electronicAddress = undefined; }],
   ['DEVISE', (i) => { i.currency = 'USD'; }],
   ['ECHEANCE', (i) => { i.dueDate = undefined; }],
   ['AVOIR_REFERENCE', (i) => { i.typeCode = '381'; }],

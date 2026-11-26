@@ -12,6 +12,7 @@ test('le XML porte le cadre, les SIREN et les totaux', () => {
   assert.match(xml, /<ram:ID schemeID="0002">123456782<\/ram:ID>/);
   assert.match(xml, /<ram:GrandTotalAmount>1440\.00<\/ram:GrandTotalAmount>/);
   assert.match(xml, /<ram:BilledQuantity unitCode="DAY">2\.000<\/ram:BilledQuantity>/);
+  assert.match(xml, /<ram:URIID schemeID="0225">987654324<\/ram:URIID>/);
   assert.doesNotMatch(xml, /DueDateTypeCode/);
 });
 

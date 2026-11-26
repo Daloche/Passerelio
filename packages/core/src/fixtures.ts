@@ -13,10 +13,12 @@ export function exampleInvoice(): Invoice {
     vatOnDebits: false,
     seller: {
       name: 'Exemple Conseil SAS', siren: '123456782', vatId: 'FR32123456782',
+      electronicAddress: { scheme: '0225', value: '123456782' },
       address: { line1: "1 rue de l'Exemple", postcode: '75001', city: 'Paris', country: 'FR' },
     },
     buyer: {
       name: 'Client Fictif SARL', siren: '987654324',
+      electronicAddress: { scheme: '0225', value: '987654324' },
       address: { line1: '2 avenue du Test', postcode: '69001', city: 'Lyon', country: 'FR' },
     },
     lines: [{ name: 'Audit', quantityMilli: 2000, unitCode: 'DAY', unitPrice4: 6_000_000, vatCategory: 'S', vatRateBp: 2000 }],

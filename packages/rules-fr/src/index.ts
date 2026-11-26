@@ -67,6 +67,9 @@ export function checkInvoice(invoice: Invoice, today: string): Issue[] {
     const party = invoice[who];
     if (!party.name.trim() || incomplete(party.address))
       add('ADRESSE', `${who}.address`, 'EN 16931', 'Nom ou adresse incomplets.');
+    if (!party.electronicAddress?.value.trim() || !party.electronicAddress.scheme.trim())
+      add('ADRESSE_ELECTRONIQUE', `${who}.electronicAddress`, who === 'seller' ? 'BR-FR-13 (BT-34)' : 'BR-FR-12 (BT-49)',
+        who === 'seller' ? 'Indiquez votre adresse de facturation électronique.' : "Indiquez l'adresse de facturation électronique du client.");
   }
 
   if (invoice.deliveryAddress && incomplete(invoice.deliveryAddress))

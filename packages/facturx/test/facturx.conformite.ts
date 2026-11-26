@@ -26,6 +26,8 @@ test('Mustang accepte le Factur-X produit', async () => {
         (error, stdout, stderr) => resolve({ code: error ? 1 : 0, output: stdout + stderr }));
     });
     assert.equal(report.code, 0, report.output);
+    // Les règles françaises manquantes ne remontent qu'en avertissement.
+    assert.doesNotMatch(report.output, /<(error|warning)[^>]*>[^<]*BR-FR/, report.output);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

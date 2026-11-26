@@ -38,6 +38,8 @@ const party = (name: string, p: Party) =>
     text('ram:Name', p.name),
     p.siren && el('ram:SpecifiedLegalOrganization', text('ram:ID', p.siren, ' schemeID="0002"')),
     address(p.address),
+    p.electronicAddress && el('ram:URIUniversalCommunication',
+      text('ram:URIID', p.electronicAddress.value, ` schemeID="${escape(p.electronicAddress.scheme)}"`)),
     p.vatId && el('ram:SpecifiedTaxRegistration', text('ram:ID', p.vatId, ' schemeID="VA"')));
 
 export function buildXml(invoice: Invoice): string {

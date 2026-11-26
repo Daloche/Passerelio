@@ -15,10 +15,10 @@ Chaque tâche est terminée quand ses critères sont remplis et que `npm test` e
   - SIREN, mentions obligatoires, cohérence des totaux ; message en français indiquant quoi corriger.
   - Ventes aux particuliers et à l'étranger refusées avec explication.
   - Vérification : un test valide et un test en échec par règle.
-- [ ] **4. Production du Factur-X** (M) · dépend de : 2
+- [x] **4. Production du Factur-X** (M) · dépend de : 2
   - XML conforme au profil retenu, intégré au PDF d'origine en PDF/A-3.
   - Vérification : le fichier passe un validateur Factur-X externe (Java disponible).
-  - **État au 26/11/2026 : code et tests de structure faits ; validation Mustang non exécutée (permission refusée).**
+  - **État au 26/11/2026 : exemple accepté par Mustang 2.26.0, sans avertissement sur les règles françaises BR-FR.**
 - [x] **5. PA simulée et adaptateur** (S) · dépend de : 2
   - Envoyer, lire le statut, simuler rejet et panne.
   - Un nouvel essai ou un double clic ne crée jamais deux envois.

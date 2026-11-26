@@ -12,6 +12,8 @@ export interface Party {
   name: string;
   siren?: string;
   vatId?: string;
+  /** adresse de facturation électronique (BT-34, BT-49) */
+  electronicAddress?: { scheme: string; value: string };
   address: Address;
 }
 
