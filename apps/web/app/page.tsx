@@ -114,6 +114,21 @@ export default function Page() {
     setSent(await call<Sent>('envoyer', file!, { form: JSON.stringify(form), confirmed: confirmed ? 'oui' : 'non' }));
   }
 
+  /** Un seul clic : réutilise le fichier déjà produit, sinon le génère, puis l'enregistre. */
+  async function download() {
+    let data = sent?.file || generated;
+    if (!data) {
+      const made = await call<{ file: string }>('generer', file!, { form: JSON.stringify(form), confirmed: confirmed ? 'oui' : 'non' });
+      if (!made) return;
+      data = made.file;
+      setGenerated(data);
+    }
+    const link = document.createElement('a');
+    link.href = `data:application/pdf;base64,${data}`;
+    link.download = `${form.number.replaceAll('/', '-')}-facturx.pdf`;
+    link.click();
+  }
+
   const invalid = new Set(result?.issues.filter((i) => i.severity === 'erreur').map((i) => i.field));
 
   const input = (path: string, label: string, value: string, onChange: (v: string) => void, props: { type?: string; hint?: string } = {}) => (
@@ -330,6 +345,7 @@ export default function Page() {
                   <p>{form.buyer.name} · facture {form.number} · {result.totals.gross} € TTC</p>
                   {checkbox('confirm', "J'ai comparé chaque donnée avec le PDF", confirmed, setConfirmed)}
                   <div className="actions">
+                    <button type="button" disabled={!confirmed || busy} onClick={download}>Télécharger le PDF</button>
                     <button type="button" disabled={!confirmed || busy} onClick={generate}>Générer la facture électronique</button>
                     <button type="button" className="secondary" disabled={!confirmed || busy} onClick={send}>Envoyer (simulation)</button>
                   </div>
@@ -349,9 +365,7 @@ export default function Page() {
                   <p>{sent.receipt.status === 'deposee'
                     ? `Facture déposée sur la plateforme simulée (référence ${sent.receipt.id}).`
                     : sent.receipt.reason}</p>
-                  <a href={`data:application/pdf;base64,${sent.file}`} download={`${form.number.replaceAll('/', '-')}-facturx.pdf`}>
-                    Télécharger le Factur-X
-                  </a>
+                  <button type="button" onClick={download}>Télécharger le PDF</button>
                 </div>
               )}
             </div>

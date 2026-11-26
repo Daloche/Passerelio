@@ -83,7 +83,7 @@ with sync_playwright() as p:
     send.press("Enter")
     expect(page.get_by_role("status")).to_contain_text("déposée sur la plateforme simulée")
     with page.expect_download() as info:
-        page.get_by_role("link", name="Télécharger le Factur-X").click()
+        page.get_by_role("button", name="Télécharger le PDF").click()
     info.value.save_as(str(out / "resultat-facturx.pdf"))
     print("OK envoi et téléchargement")
 
@@ -105,7 +105,13 @@ with sync_playwright() as p:
     fill(page, "lines-0-price", "600")
     page.get_by_role("button", name="Créer la facture").click()
     expect(page.locator("iframe")).to_be_visible()
+    button = page.get_by_role("button", name="Télécharger le PDF")
+    expect(button).to_be_disabled()
     page.locator("#f-confirm").check()
+    with page.expect_download() as direct:
+        button.click()
+    assert direct.value.suggested_filename == "F-2026-0501-facturx.pdf"
+    print("OK téléchargement en un clic")
     page.get_by_role("button", name="Générer la facture électronique").click()
     expect(page.get_by_role("status")).to_contain_text("Rien n'a été envoyé")
     with page.expect_download() as made:
