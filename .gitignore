@@ -7,3 +7,6 @@ factures/
 sortie/
 *.pdf
 essais/**/sortie/
+.next/
+next-env.d.ts
+*.tsbuildinfo

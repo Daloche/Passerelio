@@ -59,7 +59,7 @@ function xmp(title: string, date: string): string {
 <?xpacket end="w"?>`;
 }
 
-export async function buildFacturX(sourcePdf: Uint8Array, invoice: Invoice, now = new Date()): Promise<Uint8Array> {
+async function openPdf(sourcePdf: Uint8Array): Promise<{ doc: PDFDocument; content: string }> {
   let doc: PDFDocument;
   try {
     doc = await PDFDocument.load(sourcePdf, { updateMetadata: false });
@@ -77,6 +77,16 @@ export async function buildFacturX(sourcePdf: Uint8Array, invoice: Invoice, now 
   const content = await extractText(sourcePdf);
   if (!content.trim())
     throw new PdfRefused("Ce PDF ne contient pas de texte (scan ou photo). Déposez le PDF produit directement par votre logiciel.");
+  return { doc, content };
+}
+
+/** Vérifie qu'un PDF peut être converti et rend son texte. Lève PdfRefused sinon. */
+export async function inspectPdf(sourcePdf: Uint8Array): Promise<string> {
+  return (await openPdf(sourcePdf)).content;
+}
+
+export async function buildFacturX(sourcePdf: Uint8Array, invoice: Invoice, now = new Date()): Promise<Uint8Array> {
+  const { doc, content } = await openPdf(sourcePdf);
   const problems = compareWithText(content, invoice);
   if (problems.length)
     throw new PdfRefused(`Le PDF ne correspond pas aux données : ${problems.join(' ; ')}. Corrigez la saisie ou déposez le bon fichier.`);

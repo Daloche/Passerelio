@@ -2,7 +2,7 @@
 
 Passerelle de migration vers la facturation électronique : une facture PDF existante devient un Factur-X transmis à une plateforme agréée.
 
-**État : phase 1, bibliothèques uniquement. Pas d'application, pas de reconnaissance des champs du PDF (seuls le numéro et les totaux sont recherchés), pas de plateforme réelle. Le Factur-X d'exemple est accepté par le validateur Mustang 2.26.0 ; aucune plateforme agréée ne l'a encore testé.**
+**État : version d'essai locale avec saisie manuelle. Pas de reconnaissance des champs du PDF (seuls le numéro et les totaux sont recherchés), pas de plateforme réelle. Le Factur-X d'exemple est accepté par le validateur Mustang 2.26.0 ; aucune plateforme agréée ne l'a encore testé.**
 
 ## Lancer
 
@@ -21,6 +21,17 @@ npm run mustang
 npm run test:conformite
 ```
 
+## Essayer l'application
+
+```bash
+npm run build
+npm run start -w @passerelio/web   # ou : npm run dev
+```
+
+Puis ouvrez http://127.0.0.1:3000. La plateforme est simulée et rien n'est enregistré. Il n'y a **ni comptes ni protection d'accès** : à utiliser sur votre poste uniquement.
+
+Parcours automatisé (application lancée, Python avec Playwright) : `python essais/ecran/parcours.py`.
+
 ## Contenu
 
 | Dossier | Rôle |
@@ -29,6 +40,7 @@ npm run test:conformite
 | `packages/rules-fr` | contrôles français, avec leur source |
 | `packages/facturx` | XML et intégration au PDF |
 | `packages/pa` | interface de plateforme agréée et simulation |
+| `apps/web` | écran de dépôt, de contrôle et d'envoi |
 | `docs`, `tasks` | conception et plan |
 
 ## Points à vérifier

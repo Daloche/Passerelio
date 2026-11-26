@@ -84,7 +84,8 @@ test('les messages disent quoi corriger', () => {
   assert.match(rounding.find((x) => x.code === 'TOTAUX')!.message, /ligne par ligne/);
 });
 
-test('mentions de paiement absentes : avertissement non bloquant', () => {
-  const issue = run((i) => { i.notes = []; }).find((x) => x.code === 'MENTIONS_PAIEMENT');
-  assert.equal(issue?.severity, 'avertissement');
+test('chaque mention de paiement absente est une erreur (BR-FR-05)', () => {
+  const issues = run((i) => { i.notes = []; });
+  assert.deepEqual(issues.map((x) => [x.field, x.severity]),
+    [['notePmt', 'erreur'], ['notePmd', 'erreur'], ['noteAab', 'erreur']]);
 });

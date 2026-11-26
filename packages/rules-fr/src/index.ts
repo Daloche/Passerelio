@@ -125,9 +125,14 @@ export function checkInvoice(invoice: Invoice, today: string): Issue[] {
     }
   }
 
-  const subjects = new Set(invoice.notes?.map((note) => note.subject));
-  if (!['PMT', 'PMD', 'AAB'].every((s) => subjects.has(s)))
-    add('MENTIONS_PAIEMENT', 'notes', 'G1.52, G6.11', "Vérifiez les mentions de paiement : indemnité de recouvrement, pénalités de retard et escompte.", 'avertissement');
+  const subjects = new Set(invoice.notes?.filter((note) => note.text.trim()).map((note) => note.subject));
+  for (const [subject, field, label] of [
+    ['PMT', 'notePmt', "l'indemnité forfaitaire de recouvrement"],
+    ['PMD', 'notePmd', 'les pénalités de retard'],
+    ['AAB', 'noteAab', "l'escompte (ou son absence)"],
+  ] as const)
+    if (!subjects.has(subject))
+      add('MENTIONS_PAIEMENT', field, 'BR-FR-05', `Mention obligatoire absente : recopiez celle qui concerne ${label}.`);
 
   return issues;
 }

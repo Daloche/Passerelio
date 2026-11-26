@@ -45,9 +45,11 @@ Chaque tâche est terminée quand ses critères sont remplis et que `npm test` e
 - [ ] **8. Dépôt et aperçu** (M) · dépend de : 1, 6
   - Dépôt d'un PDF, limite de taille, type contrôlé, aperçu ; système de design de la phase 2.
   - Vérification : test navigateur du dépôt, y compris un fichier refusé.
-- [ ] **9. Écran de contrôle et validation** (M) · dépend de : 3, 7, 8
+  - **État au 26/11/2026 : fait et testé, sauf l'aperçu du PDF, à vérifier à l'œil dans un vrai navigateur.**
+- [x] **9. Écran de contrôle et validation** (M) · dépend de : 3, 7, 8
   - PDF à gauche, champs à droite, manques liés au champ ; envoi impossible sans confirmation.
   - Vérification : test navigateur de correction puis validation ; clavier seul.
+  - **État au 26/11/2026 : fait avec saisie manuelle (la reconnaissance, tâche 7, attend de vraies factures).**
 - [ ] **10. Conversion, envoi et suivi** (M) · dépend de : 4, 5, 9
   - Statut visible, rejet traduit en clair, nouvel essai.
   - Vérification : parcours complet contre la PA simulée.
