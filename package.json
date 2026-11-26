@@ -1,0 +1,22 @@
+{
+  "name": "passerelio",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "node --test \"packages/*/test/*.test.ts\"",
+    "mustang": "node scripts/get-mustang.mjs",
+    "test:conformite": "node --test \"packages/*/test/*.conformite.ts\""
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  }
+}
