@@ -4,13 +4,13 @@ Chaque tâche est terminée quand ses critères sont remplis et que `npm test` e
 
 ## Phase 1 : prouver le cœur
 
-- [ ] **1. Socle du projet** (S) · dépend de : rien
+- [x] **1. Socle du projet** (S) · dépend de : rien
   - Espaces de travail npm, TypeScript strict, tests, `.gitignore` (dont les factures réelles), README.
   - Vérification : `npm install`, `npm test`, `npm run build` réussissent.
-- [ ] **2. Modèle de facture et calculs** (S) · dépend de : 1
+- [x] **2. Modèle de facture et calculs** (S) · dépend de : 1
   - Facture alignée sur EN 16931, montants en centimes, totaux et TVA par taux.
   - Vérification : tests sur plusieurs taux, remises, arrondis et avoirs.
-- [ ] **3. Contrôles français** (M) · dépend de : 2
+- [x] **3. Contrôles français** (M) · dépend de : 2
   - Lire d'abord les spécifications officielles et noter la source de chaque règle.
   - SIREN, mentions obligatoires, cohérence des totaux ; message en français indiquant quoi corriger.
   - Ventes aux particuliers et à l'étranger refusées avec explication.
@@ -18,7 +18,8 @@ Chaque tâche est terminée quand ses critères sont remplis et que `npm test` e
 - [ ] **4. Production du Factur-X** (M) · dépend de : 2
   - XML conforme au profil retenu, intégré au PDF d'origine en PDF/A-3.
   - Vérification : le fichier passe un validateur Factur-X externe (Java disponible).
-- [ ] **5. PA simulée et adaptateur** (S) · dépend de : 2
+  - **État au 26/11/2026 : code et tests de structure faits ; validation Mustang non exécutée (permission refusée).**
+- [x] **5. PA simulée et adaptateur** (S) · dépend de : 2
   - Envoyer, lire le statut, simuler rejet et panne.
   - Un nouvel essai ou un double clic ne crée jamais deux envois.
   - Vérification : tests de rejet, panne et doublon.

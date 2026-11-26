@@ -37,6 +37,7 @@ const failing: [string, (i: Invoice) => void][] = [
   ['PARTICULIER', (i) => { i.buyer.siren = undefined; }],
   ['ETRANGER', (i) => { i.buyer.address.country = 'BE'; }],
   ['DEVISE', (i) => { i.currency = 'USD'; }],
+  ['ECHEANCE', (i) => { i.dueDate = undefined; }],
   ['AVOIR_REFERENCE', (i) => { i.typeCode = '381'; }],
   ['LIGNES', (i) => { i.lines = []; i.declaredTotals = undefined; }],
   ['LIGNE', (i) => { i.lines[0]!.name = ' '; }],

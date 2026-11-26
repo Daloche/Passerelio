@@ -73,6 +73,9 @@ export function checkInvoice(invoice: Invoice, today: string): Issue[] {
     add('ADRESSE_LIVRAISON', 'deliveryAddress', 'G6.16', 'Adresse de livraison incomplète (obligatoire à partir du 01/09/2027 si elle diffère).',
       today >= '2027-09-01' ? 'erreur' : 'avertissement');
 
+  if (!invoice.dueDate && computeTotals(invoice.lines).grossCents > 0)
+    add('ECHEANCE', 'dueDate', 'EN 16931 (BR-CO-25)', "Indiquez la date d'échéance du paiement.");
+
   if (invoice.typeCode === '381' && !invoice.precedingInvoice?.number.trim())
     add('AVOIR_REFERENCE', 'precedingInvoice.number', 'G1.31', 'Un avoir doit indiquer le numéro de la facture corrigée.');
 
