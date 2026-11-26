@@ -23,6 +23,8 @@ npm run test:conformite
 
 ## Essayer l'application
 
+Sous Windows, double-cliquez sur `Lancer Passerelio.cmd` (après un premier `npm install`). Le navigateur s'ouvre sur http://127.0.0.1:3210. Autre méthode : `npm run lancer`.
+
 ```bash
 npm run build
 npm run start -w @passerelio/web   # ou : npm run dev

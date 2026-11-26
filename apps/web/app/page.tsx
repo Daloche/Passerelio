@@ -6,11 +6,21 @@ import { emptyForm, emptyLine } from '../lib/form.ts';
 import type { InvoiceForm, LineForm, PartyForm } from '../lib/form.ts';
 import type { Verification } from '../lib/service.ts';
 
+const standardNotes = {
+  notePmt: 'Indemnité forfaitaire pour frais de recouvrement : 40 euros.',
+  notePmd: "Pénalités de retard : trois fois le taux d'intérêt légal.",
+  noteAab: "Pas d'escompte pour paiement anticipé.",
+};
+
+interface Created extends Verification { form: InvoiceForm; pdf?: string }
+
 interface Sent { receipt: { id: string; status: string; reason?: string }; file: string }
 
 const fieldId = (path: string) => `f-${path.replaceAll('.', '-')}`;
 
 export default function Page() {
+  const [mode, setMode] = useState<'depot' | 'creation'>('depot');
+  const [generated, setGenerated] = useState('');
   const [file, setFile] = useState<File>();
   const [url, setUrl] = useState('');
   const [form, setForm] = useState<InvoiceForm>(emptyForm);
@@ -22,7 +32,7 @@ export default function Page() {
   const report = useRef<HTMLDivElement>(null);
 
   useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
-  useEffect(() => { if (result || error || sent) report.current?.focus(); }, [result, error, sent]);
+  useEffect(() => { if (result || error || sent || generated) report.current?.focus(); }, [result, error, sent, generated]);
 
   /** Toute modification annule la vérification et la confirmation. */
   const update = (patch: Partial<InvoiceForm>) => {
@@ -30,14 +40,27 @@ export default function Page() {
     setResult(undefined);
     setConfirmed(false);
     setSent(undefined);
+    setGenerated('');
+    // En création, le PDF affiché ne correspond plus à la saisie.
+    if (mode === 'creation') { setFile(undefined); setUrl(''); }
   };
 
-  async function call<T>(route: string, pdf: File, extra: Record<string, string> = {}): Promise<T | undefined> {
+  const reset = (next: 'depot' | 'creation') => {
+    setMode(next);
+    setFile(undefined); setUrl(''); setError('');
+    setResult(undefined); setSent(undefined); setConfirmed(false); setGenerated('');
+    setForm((f) => ({
+      ...emptyForm(), seller: f.seller, vatFranchise: f.vatFranchise,
+      ...(next === 'creation' ? standardNotes : {}),
+    }));
+  };
+
+  async function call<T>(route: string, pdf: File | undefined, extra: Record<string, string> = {}): Promise<T | undefined> {
     setBusy(true);
     setError('');
     try {
       const body = new FormData();
-      body.set('file', pdf);
+      if (pdf) body.set('file', pdf);
       for (const [key, value] of Object.entries(extra)) body.set(key, value);
       const response = await fetch(`/api/${route}`, { method: 'POST', body });
       const data = await response.json();
@@ -53,7 +76,7 @@ export default function Page() {
 
   async function choose(pdf: File | undefined) {
     if (!pdf) return;
-    setResult(undefined); setSent(undefined); setConfirmed(false);
+    setResult(undefined); setSent(undefined); setConfirmed(false); setGenerated('');
     if (!(await call('analyse', pdf))) { setFile(undefined); setUrl(''); return; }
     setFile(pdf);
     setUrl(URL.createObjectURL(pdf));
@@ -64,7 +87,27 @@ export default function Page() {
   async function check(event: FormEvent) {
     event.preventDefault();
     setSent(undefined);
-    setResult(await call<Verification>('verifier', file!, { form: JSON.stringify(form) }));
+    setGenerated('');
+    setConfirmed(false);
+    if (mode === 'depot') {
+      setResult(await call<Verification>('verifier', file!, { form: JSON.stringify(form) }));
+      return;
+    }
+    const created = await call<Created>('creer', undefined, { form: JSON.stringify(form) });
+    if (!created) return;
+    setResult(created);
+    if (created.pdf) {
+      const bytes = Uint8Array.from(atob(created.pdf), (c) => c.charCodeAt(0));
+      const pdf = new File([bytes], 'facture.pdf', { type: 'application/pdf' });
+      setForm(created.form);
+      setFile(pdf);
+      setUrl(URL.createObjectURL(pdf));
+    }
+  }
+
+  async function generate() {
+    const data = await call<{ file: string }>('generer', file!, { form: JSON.stringify(form), confirmed: confirmed ? 'oui' : 'non' });
+    if (data) setGenerated(data.file);
   }
 
   async function send() {
@@ -122,22 +165,39 @@ export default function Page() {
         <p className="banner" role="note">Version d'essai : la plateforme agréée est <strong>simulée</strong>. Aucune facture n'est réellement transmise.</p>
       </header>
 
-      <section aria-labelledby="titre-depot">
+      <nav className="modes" aria-label="Mode">
+        <button type="button" className={mode === 'creation' ? '' : 'secondary'} aria-pressed={mode === 'creation'} onClick={() => reset('creation')}>
+          Nouvelle facture
+        </button>
+        <button type="button" className={mode === 'depot' ? '' : 'secondary'} aria-pressed={mode === 'depot'} onClick={() => reset('depot')}>
+          J'ai déjà un PDF
+        </button>
+      </nav>
+
+      {mode === 'creation' && (
+        <p>La numérotation n'est pas automatique : donnez un numéro qui suit votre dernière facture, sans trou.</p>
+      )}
+
+      {mode === 'depot' && <section aria-labelledby="titre-depot">
         <h2 id="titre-depot">1. Déposez votre facture</h2>
         <label htmlFor="pdf">Fichier PDF produit par votre logiciel (5 Mo au plus)</label>
         <input id="pdf" type="file" accept="application/pdf,.pdf" onChange={(e) => choose(e.target.files?.[0])} />
         {!file && error && <div ref={report} tabIndex={-1} role="alert" className="message danger">{error}</div>}
-      </section>
+      </section>}
 
-      {file && (
+      {(file || mode === 'creation') && (
         <div className="columns">
           <section aria-label="Aperçu du PDF" className="preview">
-            <iframe src={url} title={`Aperçu de ${file.name}`} />
-            <a href={url} target="_blank" rel="noreferrer">Ouvrir le PDF dans un autre onglet</a>
+            {file ? (
+              <>
+                <iframe src={url} title={`Aperçu de ${file.name}`} />
+                <a href={url} target="_blank" rel="noreferrer">Ouvrir le PDF dans un autre onglet</a>
+              </>
+            ) : <p className="placeholder">L'aperçu de votre facture apparaîtra ici après « Créer la facture ».</p>}
           </section>
 
           <form onSubmit={check} noValidate aria-labelledby="titre-saisie">
-            <h2 id="titre-saisie">2. Recopiez les données et vérifiez</h2>
+            <h2 id="titre-saisie">{mode === 'creation' ? 'Saisissez votre facture' : '2. Recopiez les données et vérifiez'}</h2>
 
             <fieldset>
               <legend>Facture</legend>
@@ -225,23 +285,23 @@ export default function Page() {
               <button type="button" className="secondary" onClick={() => update({ lines: [...form.lines, emptyLine()] })}>Ajouter une ligne</button>
             </div>
 
-            <fieldset id={fieldId('declaredTotals')} tabIndex={-1}>
+            {mode === 'depot' && <fieldset id={fieldId('declaredTotals')} tabIndex={-1}>
               <legend>Totaux écrits sur le PDF</legend>
               <div className="grid">
                 {input('totalNet', 'Total HT (€)', form.totalNet, (v) => update({ totalNet: v }))}
                 {input('totalVat', 'Total TVA (€)', form.totalVat, (v) => update({ totalVat: v }))}
                 {input('totalGross', 'Total TTC (€)', form.totalGross, (v) => update({ totalGross: v }))}
               </div>
-            </fieldset>
+            </fieldset>}
 
             <fieldset>
-              <legend>Mentions de paiement écrites sur le PDF (obligatoires)</legend>
+              <legend>{mode === 'creation' ? 'Mentions de paiement (textes proposés, à adapter)' : 'Mentions de paiement écrites sur le PDF (obligatoires)'}</legend>
               {input('notePmt', 'Indemnité de recouvrement', form.notePmt, (v) => update({ notePmt: v }))}
               {input('notePmd', 'Pénalités de retard', form.notePmd, (v) => update({ notePmd: v }))}
               {input('noteAab', 'Escompte', form.noteAab, (v) => update({ noteAab: v }))}
             </fieldset>
 
-            <button type="submit" disabled={busy}>{busy ? 'Patientez…' : 'Vérifier'}</button>
+            <button type="submit" disabled={busy}>{busy ? 'Patientez…' : mode === 'creation' ? 'Créer la facture' : 'Vérifier'}</button>
 
             <div ref={report} tabIndex={-1} aria-live="polite" className="report">
               {error && <div role="alert" className="message danger">{error}</div>}
@@ -266,10 +326,21 @@ export default function Page() {
 
               {result?.ready && !sent && (
                 <div className="confirm">
-                  <h2>3. Confirmez et envoyez</h2>
+                  <h2>Confirmez</h2>
                   <p>{form.buyer.name} · facture {form.number} · {result.totals.gross} € TTC</p>
                   {checkbox('confirm', "J'ai comparé chaque donnée avec le PDF", confirmed, setConfirmed)}
-                  <button type="button" disabled={!confirmed || busy} onClick={send}>Envoyer (simulation)</button>
+                  <div className="actions">
+                    <button type="button" disabled={!confirmed || busy} onClick={generate}>Générer la facture électronique</button>
+                    <button type="button" className="secondary" disabled={!confirmed || busy} onClick={send}>Envoyer (simulation)</button>
+                  </div>
+                  {generated && (
+                    <p role="status" className="message success">
+                      Facture électronique prête. Rien n'a été envoyé.{' '}
+                      <a href={`data:application/pdf;base64,${generated}`} download={`${form.number.replaceAll('/', '-')}-facturx.pdf`}>
+                        Enregistrer le fichier
+                      </a>
+                    </p>
+                  )}
                 </div>
               )}
 

@@ -3,7 +3,7 @@ import type { InvoiceForm } from './form.ts';
 import { emptyForm } from './form.ts';
 import { MAX_BYTES, Refused } from './service.ts';
 
-export async function readRequest(request: Request) {
+export async function readRequest(request: Request, needsFile = true) {
   // Seule l'application elle-même peut appeler ces routes depuis un navigateur.
   const site = request.headers.get('sec-fetch-site');
   if (site && site !== 'same-origin') throw new Refused('Requête refusée.');
@@ -12,11 +12,11 @@ export async function readRequest(request: Request) {
 
   const data = await request.formData();
   const file = data.get('file');
-  if (!(file instanceof File)) throw new Refused('Aucun fichier reçu.');
+  if (needsFile && !(file instanceof File)) throw new Refused('Aucun fichier reçu.');
   const raw = data.get('form');
   let form: InvoiceForm = emptyForm();
   if (typeof raw === 'string') form = { ...form, ...JSON.parse(raw) };
-  return { pdf: new Uint8Array(await file.arrayBuffer()), form, confirmed: data.get('confirmed') === 'oui' };
+  return { pdf: file instanceof File ? new Uint8Array(await file.arrayBuffer()) : new Uint8Array(), form, confirmed: data.get('confirmed') === 'oui' };
 }
 
 export async function respond(work: () => Promise<unknown>): Promise<Response> {

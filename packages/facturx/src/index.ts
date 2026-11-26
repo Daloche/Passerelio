@@ -9,6 +9,7 @@ import { compareWithText, extractText } from './read.ts';
 import { buildXml } from './xml.ts';
 
 export { amountsIn, compareWithText, extractText } from './read.ts';
+export { frenchAmount, renderPdf } from './render.ts';
 
 export { buildXml, GUIDELINE } from './xml.ts';
 

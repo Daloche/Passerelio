@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { fontPath, samplePdf } from '../../../packages/facturx/test/sample.ts';
 import { emptyForm, parseDecimal, toInvoice } from '../lib/form.ts';
 import type { InvoiceForm } from '../lib/form.ts';
-import { analyse, createSender, Refused, verify } from '../lib/service.ts';
+import { analyse, create, createSender, generate, Refused, verify } from '../lib/service.ts';
 import { exampleForm } from './example.ts';
 
 const NOW = new Date('2026-11-26T12:00:00Z');
@@ -45,4 +45,32 @@ test('même numéro avec un autre contenu : refus expliqué', { skip: !fontPath 
   const send = createSender();
   await send(pdf, exampleForm(), true, NOW);
   await assert.rejects(send(pdf, { ...exampleForm(), deliveryDate: '2026-11-19' }, true, NOW), /déjà été transmise/);
+});
+
+test('création sans PDF : le fichier produit passe toute la chaîne', async () => {
+  const form = { ...exampleForm(), totalNet: '', totalVat: '', totalGross: '' };
+  const created = await create(form, NOW);
+  assert.deepEqual(created.issues, []);
+  assert.equal(created.form.totalGross, '1 440,00');
+  const file = await generate(created.pdf!, created.form, true, NOW);
+  assert.ok(file.length > created.pdf!.length);
+});
+
+test('création : aucun PDF tant qu’il reste une erreur', async () => {
+  const created = await create({ ...exampleForm(), dueDate: '' }, NOW);
+  assert.equal(created.ready, false);
+  assert.equal(created.pdf, undefined);
+});
+
+test('création : caractère absent de la police et facture de plusieurs pages', async () => {
+  const form = exampleForm();
+  form.lines = Array.from({ length: 80 }, (_, i) => ({ ...form.lines[0]!, name: `Prestation 😀 ${i} ${'long '.repeat(20)}` }));
+  const created = await create(form, NOW);
+  assert.equal(created.ready, true);
+  await generate(created.pdf!, created.form, true, NOW);
+});
+
+test('générer exige la confirmation', async () => {
+  const created = await create(exampleForm(), NOW);
+  await assert.rejects(generate(created.pdf!, created.form, false, NOW), /Confirmez/);
 });

@@ -13,6 +13,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json && tsc -p apps/web/tsconfig.json && npm run build -w @passerelio/web",
     "test": "node --test \"packages/*/test/*.test.ts\" \"apps/*/test/*.test.ts\"",
+    "lancer": "node scripts/lancer.mjs",
     "mustang": "node scripts/get-mustang.mjs",
     "test:conformite": "node --test \"packages/*/test/*.conformite.ts\"",
     "dev": "npm run dev -w @passerelio/web"

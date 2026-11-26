@@ -119,3 +119,7 @@ Bibliothèques, méthode de lecture des PDF (à choisir sur essais avec le jeu d
 ## Relecture
 
 Relu par l'auteur du document uniquement ; aucun relecteur indépendant. Les faits réglementaires viennent des documents du 6 novembre et de recherches sur des sites commerciaux.
+
+## Évolution du 26/11/2026
+
+**[Décidé]** L'application permet aussi de créer une facture sans PDF de départ (« Nouvelle facture »), et de générer le Factur-X sans l'envoyer. Cela revient sur l'exclusion de la création de factures (section 3). Non couvert : numérotation continue automatique, conservation, fichier clients et catalogue.

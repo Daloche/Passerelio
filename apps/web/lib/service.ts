@@ -1,7 +1,7 @@
 // Logique serveur, indépendante de Next.js. La PA est simulée et rien n'est conservé sur disque.
 import { createHash } from 'node:crypto';
 import { computeTotals, formatCents } from '@passerelio/core';
-import { buildFacturX, buildXml, compareWithText, inspectPdf, PdfRefused } from '@passerelio/facturx';
+import { buildFacturX, buildXml, compareWithText, frenchAmount, inspectPdf, PdfRefused, renderPdf } from '@passerelio/facturx';
 import { createSubmitter, DuplicateInvoice, FakePa, PaUnavailable } from '@passerelio/pa';
 import { checkInvoice } from '@passerelio/rules-fr';
 import type { Issue } from '@passerelio/rules-fr';
@@ -55,13 +55,40 @@ export async function verify(pdf: Uint8Array, form: InvoiceForm, now = new Date(
   };
 }
 
+/** Facture créée dans l'application : les totaux viennent des lignes et le PDF est produit ici. */
+export async function create(form: InvoiceForm, now = new Date()) {
+  const computed = computeTotals(toInvoice(form).invoice.lines);
+  const filled: InvoiceForm = {
+    ...form,
+    totalNet: frenchAmount(computed.netCents),
+    totalVat: frenchAmount(computed.vatCents),
+    totalGross: frenchAmount(computed.grossCents),
+  };
+  const { invoice, errors } = toInvoice(filled);
+  const issues: Issue[] = errors.map((e) => ({ ...e, code: 'SAISIE', severity: 'erreur', source: 'Saisie' }));
+  if (!errors.length) issues.push(...checkInvoice(invoice, today(now)));
+  const ready = !issues.some((i) => i.severity === 'erreur');
+  return {
+    issues,
+    totals: { net: formatCents(computed.netCents), vat: formatCents(computed.vatCents), gross: formatCents(computed.grossCents) },
+    ready,
+    form: filled,
+    pdf: ready ? await renderPdf(invoice) : undefined,
+  };
+}
+
+/** Produit le Factur-X sans rien transmettre. */
+export async function generate(pdf: Uint8Array, form: InvoiceForm, confirmed: boolean, now = new Date()): Promise<Uint8Array> {
+  if (!confirmed) throw new Refused('Confirmez avoir comparé les données avec le PDF.');
+  if (!(await verify(pdf, form, now)).ready) throw new Refused('Des erreurs restent à corriger.');
+  return buildFacturX(pdf, toInvoice(form).invoice, now);
+}
+
 export function createSender(pa = new FakePa()) {
   const submit = createSubmitter(pa);
   return async function send(pdf: Uint8Array, form: InvoiceForm, confirmed: boolean, now = new Date()) {
-    if (!confirmed) throw new Refused('Confirmez avoir comparé les données avec le PDF.');
-    if (!(await verify(pdf, form, now)).ready) throw new Refused('Des erreurs restent à corriger.');
+    const file = await generate(pdf, form, confirmed, now);
     const { invoice } = toInvoice(form);
-    const file = await buildFacturX(pdf, invoice, now);
     try {
       const receipt = await submit({
         sellerSiren: invoice.seller.siren!,

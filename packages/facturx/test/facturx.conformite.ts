@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Invoice } from '@passerelio/core';
 import { exampleInvoice } from '@passerelio/core/fixtures';
-import { buildFacturX } from '@passerelio/facturx';
+import { buildFacturX, renderPdf } from '@passerelio/facturx';
 import { fontPath, samplePdf } from './sample.ts';
 
 const jar = fileURLToPath(new URL('../../../tools/Mustang-CLI.jar', import.meta.url));
@@ -19,7 +19,8 @@ const zeroVat = (i: Invoice, vatCategory: 'E' | 'AE', exemptionReason: string) =
   Object.assign(i.lines[0]!, { vatCategory, vatRateBp: 0, exemptionReason });
   i.declaredTotals = undefined;
 };
-const cases: [string, (i: Invoice) => void, string[]?][] = [
+const cases: [string, (i: Invoice) => void, (string[] | 'créé')?][] = [
+  ["PDF créé par l'application", () => {}, 'créé'],
   ['facture', () => {}],
   ['avoir', (i) => { i.typeCode = '381'; i.precedingInvoice = { number: 'F-2026-0400', date: '2026-11-01' }; }],
   ['autoliquidation', (i) => { zeroVat(i, 'AE', 'Autoliquidation'); i.buyer.vatId = 'FR00987654324'; },
@@ -36,7 +37,8 @@ for (const [label, change, content] of cases) test(`Mustang accepte : ${label}`,
     const file = join(dir, 'facture.pdf');
     const invoice = exampleInvoice();
     change(invoice);
-    await writeFile(file, await buildFacturX(await samplePdf(content), invoice));
+    const source = content === 'créé' ? await renderPdf(invoice) : await samplePdf(content);
+    await writeFile(file, await buildFacturX(source, invoice));
     const report = await new Promise<{ code: number; output: string }>((resolve) => {
       execFile('java', ['-jar', jar, '--action', 'validate', '--source', file], { maxBuffer: 20_000_000 },
         (error, stdout, stderr) => resolve({ code: error ? 1 : 0, output: stdout + stderr }));
